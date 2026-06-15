@@ -8,7 +8,7 @@ function input(name, label, value = "", type = "text", required = false) {
   return `<label>${escapeHtml(label)}<input name="${name}" type="${type}" value="${escapeHtml(value)}" ${required ? "required" : ""}></label>`;
 }
 
-export function adminPage(shop, settings, calls, csrfToken, message = "") {
+export function adminPage(shop, settings, calls, csrfToken, appUrl, message = "") {
   const statuses = ["created", "pending", "authorized", "partially_paid", "paid", "fulfilled"];
   const selected = new Set(settings.triggerStatuses || ["pending", "paid"]);
   const rows = calls.slice(0, 25).map((call) => `<tr><td>${escapeHtml(call.orderName || call.orderId)}</td><td>${escapeHtml(call.status || "")}</td><td>${escapeHtml(call.callId || "")}</td><td>${escapeHtml(call.updatedAt || "")}</td><td><form method="post" action="/orders/${encodeURIComponent(call.orderId)}/retry"><input type="hidden" name="csrf" value="${escapeHtml(csrfToken)}"><button>Retry</button></form></td></tr>`).join("");
@@ -29,6 +29,6 @@ export function adminPage(shop, settings, calls, csrfToken, message = "") {
   <div class="checks"><strong>Trigger statuses</strong><br>${statuses.map((status) => `<label><input type="checkbox" name="triggerStatuses" value="${status}" ${selected.has(status) ? "checked" : ""}> ${status.replaceAll("_", " ")}</label>`).join("")}</div></section>
   <section class="card"><h2>Voice audio</h2><p class="muted">Public MP3/WAV URLs. Blank fields use text-to-speech.</p>${audio}</section><button type="submit">Save settings</button></form>
   <section class="card"><h2>Recent verification calls</h2><table><thead><tr><th>Order</th><th>Status</th><th>Call ID</th><th>Updated</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="5">No calls yet.</td></tr>`}</tbody></table></section>
-  <section class="card"><strong>Callback base:</strong> <code>${escapeHtml(process.env.APP_URL || "Set APP_URL")}/callbacks/</code></section>
+  <section class="card"><strong>Callback base:</strong> <code>${escapeHtml(appUrl || "Set APP_URL")}/callbacks/</code></section>
   </main></body></html>`;
 }

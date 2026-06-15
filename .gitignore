@@ -1,4 +1,6 @@
 .env
+.dev.vars
+.wrangler/
 data/*.json
 data/*.tmp
 node_modules/

@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "order-verify-shopify",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-12-01",
+  // Non-secret environment variables — set via `wrangler.jsonc` or dashboard.
+  // Secrets (SHOPIFY_API_KEY, SHOPIFY_API_SECRET, MASTER_KEY,
+  // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) are configured with
+  // `npx wrangler secret put <NAME>` and never stored in this file.
+  "vars": {
+    "APP_URL": "https://order-verify-shopify.masum-5f7.workers.dev",
+    "SHOPIFY_SCOPES": "read_orders,write_orders",
+    "SHOPIFY_API_VERSION": "2026-04"
+  }
+}

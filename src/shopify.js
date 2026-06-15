@@ -80,7 +80,7 @@ export function orderGid(orderId) {
 
 export async function getOrder(config, shop, token, orderId) {
   const data = await graphql(config, shop, token, `query OrderForVerification($id: ID!) {
-    order(id: $id) { id name phone billingAddress { phone } customer { phone } displayFinancialStatus displayFulfillmentStatus }
+    order(id: $id) { id name phone billingAddress { phone } displayFinancialStatus displayFulfillmentStatus }
   }`, { id: orderGid(orderId) });
   return data.order;
 }

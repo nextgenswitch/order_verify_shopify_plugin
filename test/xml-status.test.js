@@ -5,9 +5,9 @@ import { mapProviderStatus, orderTrigger } from "../src/status.js";
 
 test("builds escaped IVR XML", () => {
   const xml = initialPrompt("https://example.com/a?x=1&y=2", {});
-  assert.match(xml, /<gather/);
+  assert.match(xml, /<Gather/);
   assert.match(xml, /x=1&amp;y=2/);
-  assert.match(dtmfResponse("0", "https://example.com", { supportNumber: "100&2" }), /<dial>100&amp;2<\/dial>/);
+  assert.match(dtmfResponse("0", "https://example.com", { supportNumber: "100&2" }), /<Dial>100&amp;2<\/Dial>/);
 });
 
 test("preserves final verification states", () => {

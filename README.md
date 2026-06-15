@@ -1,6 +1,6 @@
 # Order Verify Call for Shopify
 
-A standalone Shopify app that reproduces the WooCommerce **Order Verify Call** workflow through NextGenSwitch.
+A standalone Shopify app that reproduces the WooCommerce **Order Verify Call** workflow through NextGenSwitch — deployed on **Cloudflare Workers** with **Supabase** (PostgreSQL) for persistence.
 
 ## Features
 
@@ -18,52 +18,91 @@ A standalone Shopify app that reproduces the WooCommerce **Order Verify Call** w
 
 ## Requirements
 
-- Node.js 20 or newer (Node.js 24 is installed in the current environment).
-- A public HTTPS URL for the app and NextGenSwitch callbacks.
+- A [Cloudflare](https://dash.cloudflare.com/) account (free tier works).
+- [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) (`npm install` sets it up).
+- A [Supabase](https://supabase.com/) project.
 - A Shopify app with `read_orders,write_orders` scopes.
 - NextGenSwitch API URL, API key, API secret, and caller ID/DID.
+
+## Supabase setup
+
+1. Create a new Supabase project (or use an existing one).
+2. Open the **SQL Editor** in the Supabase Dashboard.
+3. Paste the contents of `supabase/schema.sql` and run it.
+4. Copy the **Project URL** and **service_role key** from **Settings → API**.
 
 ## Shopify app configuration
 
 Create an app in the Shopify Dev Dashboard and configure:
 
 ```text
-App URL:                   https://your-app.example.com/
-Allowed redirection URL:  https://your-app.example.com/auth/callback
+App URL:                   https://your-worker.your-subdomain.workers.dev/
+Allowed redirection URL:  https://your-worker.your-subdomain.workers.dev/auth/callback
 ```
 
 Set these mandatory compliance webhook URLs in the dashboard if the app will be distributed publicly:
 
 ```text
-Customer data request: https://your-app.example.com/webhooks/customers-data-request
-Customer data erasure: https://your-app.example.com/webhooks/customers-redact
-Shop data erasure:     https://your-app.example.com/webhooks/shop-redact
+Customer data request: https://your-worker.your-subdomain.workers.dev/webhooks/customers-data-request
+Customer data erasure: https://your-worker.your-subdomain.workers.dev/webhooks/customers-redact
+Shop data erasure:     https://your-worker.your-subdomain.workers.dev/webhooks/shop-redact
 ```
 
 The runtime order webhooks are registered automatically after OAuth installation.
 
 ## Configuration
 
+### Secrets (set via Wrangler CLI)
+
+These values are never stored in code or config files:
+
 ```bash
-cp .env.example .env
+npx wrangler secret put SHOPIFY_API_KEY
+npx wrangler secret put SHOPIFY_API_SECRET
+npx wrangler secret put MASTER_KEY
+npx wrangler secret put SUPABASE_URL
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 ```
 
-Set all values in `.env`. Generate `MASTER_KEY` with a password manager or:
+Generate `MASTER_KEY` with a password manager or:
 
 ```bash
 openssl rand -base64 48
 ```
 
-This app intentionally has no runtime npm dependencies. Export the environment variables through your process manager, container, or shell, then start it:
+### Non-secret variables
+
+Edit `wrangler.jsonc` to set `APP_URL`, `SHOPIFY_SCOPES`, and `SHOPIFY_API_VERSION`.
+
+### Local development
+
+Create a `.dev.vars` file (gitignored) with all secrets for local development:
+
+```env
+SHOPIFY_API_KEY=your-key
+SHOPIFY_API_SECRET=your-secret
+MASTER_KEY=your-master-key-at-least-32-chars
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
+Then run:
 
 ```bash
-npm start
+npm install
+npm run dev
+```
+
+## Deployment
+
+```bash
+npm run deploy
 ```
 
 Install it on a development store by visiting:
 
 ```text
-https://your-app.example.com/auth?shop=your-store.myshopify.com
+https://your-worker.your-subdomain.workers.dev/auth?shop=your-store.myshopify.com
 ```
 
 After installation, save the NextGenSwitch settings before enabling automatic calls.
@@ -91,9 +130,11 @@ last_error
 
 ## Production notes
 
-The included JSON store is suitable for a single-process initial deployment. Before running multiple app instances, replace `src/store.js` with a transactional database implementation and a durable job queue. Keep `MASTER_KEY` stable; changing it makes previously encrypted credentials unreadable.
-
-Configure the mandatory Shopify privacy webhooks before public distribution, use an HTTPS reverse proxy, back up the data file, and ensure the app process restarts automatically.
+- Keep `MASTER_KEY` stable; changing it makes previously encrypted credentials unreadable.
+- Supabase handles persistence and multi-instance concurrency — no need for a local file store.
+- Configure a custom domain via the Cloudflare dashboard for production use.
+- Configure the mandatory Shopify privacy webhooks before public distribution.
+- Supabase connection pooling is handled automatically by the `@supabase/supabase-js` client.
 
 ## Tests
 
